@@ -1,0 +1,50 @@
+# Unidad systemd de ejemplo para britannia-admin.
+# VPS de destino: 163.176.67.65 (el binario se compila fuera del VPS).
+#
+# Instalación:
+#   /opt/britannia-admin/britannia-admin        binario Linux x86_64
+#   /opt/britannia-admin/.env                   DISCORD_TOKEN, VERIFY_CHANNEL_ID, IDs de roles y emojis
+#   /opt/britannia-admin/verify_message_id.txt  estado del panel de verificación (se crea solo)
+#   /etc/systemd/system/britannia-admin.service esta unidad
+#
+# Nota: el binario debe ser para la arquitectura del VPS (x86_64 habitualmente)
+# y enlazarse estáticamente (p. ej. target x86_64-unknown-linux-musl) o usar
+# una glibc compatible con la del VPS.
+
+[Unit]
+Description=Britannia Admin - bot de administracion de Discord
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=britannia-admin
+Group=britannia-admin
+WorkingDirectory=/opt/britannia-admin
+EnvironmentFile=/opt/britannia-admin/.env
+ExecStart=/opt/britannia-admin/britannia-admin
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+KillSignal=SIGINT
+
+# Endurecimiento básico: el bot solo necesita red, leer su configuración y
+# escribir verify_message_id.txt en su directorio de trabajo.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/britannia-admin
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

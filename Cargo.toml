@@ -1,0 +1,14 @@
+[package]
+name = "britannia-admin"
+version = "0.1.0"
+edition = "2021"
+description = "Bot ligero y determinista de administración y verificación para Discord"
+publish = false
+
+[dependencies]
+dotenvy = "0.15"
+# poise aporta builder/client/gateway/model de serenity; el backend TLS se activa
+# una sola vez mediante la dependencia directa de serenity (rustls_backend).
+poise = { version = "0.6", default-features = false }
+serenity = { version = "0.12", default-features = false, features = ["rustls_backend"] }
+tokio = { version = "1", default-features = false, features = ["macros", "rt-multi-thread"] }
