@@ -530,46 +530,85 @@ async fn event_handler(
     Ok(())
 }
 
-/// Publica el panel al arrancar si no hay mensaje guardado o si ya no existe en su canal.
+/// Recupera o publica el panel al arrancar sin duplicar mensajes existentes.
 async fn handle_ready(ctx: &serenity::Context, data: &Data) -> Result<(), Error> {
     let channel_id = data.verify_channel_id;
-    let stored_message_id = *data
-        .verify_message_id
-        .read()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
 
-    if let Some(message_id) = stored_message_id {
-        match channel_id.message(&ctx.http, message_id).await {
-            Ok(_) => {
-                println!(
-                    "[britannia-admin] El panel de verificación existente se conserva en el canal {channel_id} (mensaje {message_id})."
-                );
-                return Ok(());
-            }
-            Err(error) if discord_error_code(&error) == Some(UNKNOWN_MESSAGE_ERROR) => {
-                println!(
-                    "[britannia-admin] El mensaje de verificación {message_id} ya no existe en el canal {channel_id}; se publicará uno nuevo."
-                );
-            }
-            Err(error) => {
-                eprintln!(
-                    "[britannia-admin] No se pudo comprobar el mensaje de verificación {message_id} en el canal {channel_id}: {error}. No se publicará otro para evitar duplicados."
-                );
-                return Ok(());
-            }
-        }
-    } else {
+    // Si el archivo ya contiene un ID válido, se usa directamente sin tocar el canal.
+    if let Some(message_id) = load_verify_message_id() {
+        *data
+            .verify_message_id
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(message_id);
         println!(
-            "[britannia-admin] No hay mensaje de verificación guardado; se publicará uno nuevo en el canal {channel_id}."
+            "[britannia-admin] El panel de verificación existente se conserva en el canal {channel_id} (mensaje {message_id})."
         );
+        return Ok(());
     }
 
+    // Sin archivo: se busca un panel previo del bot en los últimos 50 mensajes.
+    match find_existing_verification_message(ctx, data).await {
+        Ok(Some(message_id)) => {
+            save_verify_message_id(message_id)?;
+            *data
+                .verify_message_id
+                .write()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(message_id);
+            println!(
+                "[britannia-admin] Panel de verificación existente encontrado en el canal {channel_id} (mensaje {message_id}); no se publica otro."
+            );
+            return Ok(());
+        }
+        Ok(None) => {}
+        Err(error) => {
+            eprintln!(
+                "[britannia-admin] No se pudo buscar un panel de verificación previo en el canal {channel_id}: {error}. No se publicará otro para evitar duplicados."
+            );
+            return Ok(());
+        }
+    }
+
+    // Solo aquí no había archivo ni un panel previo del bot en el canal.
     let message_id = publish_verification_panel(&ctx.http, channel_id, data).await?;
     println!(
         "[britannia-admin] Panel de verificación publicado automáticamente en el canal {channel_id} (mensaje {message_id})."
     );
 
     Ok(())
+}
+
+async fn find_existing_verification_message(
+    ctx: &serenity::Context,
+    data: &Data,
+) -> Result<Option<serenity::MessageId>, Error> {
+    let messages = data
+        .verify_channel_id
+        .messages(&ctx.http, serenity::GetMessages::new().limit(50))
+        .await?;
+
+    Ok(messages
+        .into_iter()
+        .find(|message| is_verification_panel_message(data, message))
+        .map(|message| message.id))
+}
+
+fn is_verification_panel_message(data: &Data, message: &serenity::Message) -> bool {
+    if message.author.id != data.bot_user_id {
+        return false;
+    }
+
+    let expected_description = verification_description(
+        &data.blue_emoji,
+        data.citizen_role_id,
+        &data.red_emoji,
+        data.foreigner_role_id,
+    );
+
+    message.embeds.iter().any(|embed| {
+        embed.colour == Some(serenity::Colour::new(0xFFD000))
+            && (embed.description.as_deref() == Some(expected_description.as_str())
+                || embed.title.as_deref() == Some("Verificación"))
+    })
 }
 
 async fn handle_reaction_add(
