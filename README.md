@@ -28,12 +28,14 @@ Todos son slash commands `guild_only` y se registran globalmente al arrancar.
 `/setup_verificacion` publica un embed con borde `0xFFD000` y el siguiente texto (con los valores configurados):
 
 ```text
-***Si eres* ciudadano *de Britannia, reacciona al* ✅ *para obtener el rol de*
+***Si eres*** **ciudadano** ***de Britannia, reacciona al*** <a:Britannico:1588704745185607850> ***para obtener el rol de***
 <@&1434566418677895299>
 
-***Si eres de otra ciudad, reacciona al*** ✔️ ***para obtener el rol de***
+***Si eres de otra ciudad, reacciona al*** <a:Extranjero:1588704618605580298> ***para obtener el rol de***
 <@&1436854152658554963>
 ```
+
+El embed no tiene título; solo muestra la descripción anterior con color amarillo `0xFFD000`.
 
 El bot reacciona al mensaje con ambos emojis. El `message_id` se guarda en `verify_message_id.txt` (en el directorio de trabajo) y se recarga al iniciar si el archivo existe, sin SQLite.
 
@@ -87,8 +89,8 @@ DISCORD_TOKEN=tu_token_del_bot
 VERIFY_CHANNEL_ID=123456789012345678
 CITIZEN_ROLE_ID=1434566418677895299
 FOREIGNER_ROLE_ID=1436854152658554963
-BLUE_CHECK_EMOJI=✅
-RED_CHECK_EMOJI=✔️
+BLUE_CHECK_EMOJI=<a:Britannico:1588704745185607850>
+RED_CHECK_EMOJI=<a:Extranjero:1588704618605580298>
 ```
 
 Todos los IDs deben ser IDs numéricos de Discord (snowflakes), no nombres. `CITIZEN_ROLE_ID` y `FOREIGNER_ROLE_ID` deben ser distintos, y los dos emojis también. No subas `.env` al repositorio.
@@ -164,8 +166,8 @@ DISCORD_TOKEN=tu_token_del_bot
 VERIFY_CHANNEL_ID=ID_REAL_DEL_CANAL
 CITIZEN_ROLE_ID=1434566418677895299
 FOREIGNER_ROLE_ID=1436854152658554963
-BLUE_CHECK_EMOJI=✅
-RED_CHECK_EMOJI=✔️
+BLUE_CHECK_EMOJI=<a:Britannico:1588704745185607850>
+RED_CHECK_EMOJI=<a:Extranjero:1588704618605580298>
 ```
 
 Al actualizar desde la versión anterior, sustituye el binario y la unidad systemd, añade `VERIFY_CHANNEL_ID` al `.env` del VPS con el ID real del canal y reinicia el servicio. El panel se publicará automáticamente al arrancar si no hay un mensaje guardado válido en ese canal; también puedes ejecutar `/setup_verificacion` manualmente.

@@ -243,7 +243,6 @@ async fn setup_verificacion(ctx: Context<'_>) -> Result<(), Error> {
 
 fn verification_embed(data: &Data) -> serenity::CreateEmbed {
     serenity::CreateEmbed::new()
-        .title("Verificación")
         .description(verification_description(
             &data.blue_emoji,
             data.citizen_role_id,
@@ -260,7 +259,7 @@ fn verification_description(
     foreigner_role_id: serenity::RoleId,
 ) -> String {
     format!(
-        "***Si eres* ciudadano *de Britannia, reacciona al* {blue_emoji} *para obtener el rol de*\n<@&{citizen_role_id}>\n\n***Si eres de otra ciudad, reacciona al*** {red_emoji} ***para obtener el rol de***\n<@&{foreigner_role_id}>"
+        "***Si eres*** **ciudadano** ***de Britannia, reacciona al*** {blue_emoji} ***para obtener el rol de***\n<@&{citizen_role_id}>\n\n***Si eres de otra ciudad, reacciona al*** {red_emoji} ***para obtener el rol de***\n<@&{foreigner_role_id}>"
     )
 }
 
@@ -929,9 +928,35 @@ mod tests {
     }
 
     #[test]
+    fn parsea_emojis_animados_estaticos_y_unicode() {
+        assert_eq!(
+            parse_emoji("BLUE_CHECK_EMOJI", "<a:Britannico:1588704745185607850>").unwrap(),
+            serenity::ReactionType::Custom {
+                animated: true,
+                id: serenity::EmojiId::new(1588704745185607850),
+                name: Some("Britannico".to_owned()),
+            }
+        );
+        assert_eq!(
+            parse_emoji("RED_CHECK_EMOJI", "<:Estatico:123456789012345678>").unwrap(),
+            serenity::ReactionType::Custom {
+                animated: false,
+                id: serenity::EmojiId::new(123456789012345678),
+                name: Some("Estatico".to_owned()),
+            }
+        );
+        assert_eq!(
+            parse_emoji("UNICODE", "✅").unwrap(),
+            serenity::ReactionType::Unicode("✅".to_owned())
+        );
+    }
+
+    #[test]
     fn descripcion_de_verificacion_usa_emojis_y_menciones_de_rol() {
-        let blue_emoji = parse_emoji("BLUE_CHECK_EMOJI", "✅").unwrap();
-        let red_emoji = parse_emoji("RED_CHECK_EMOJI", "✔️").unwrap();
+        let blue_emoji =
+            parse_emoji("BLUE_CHECK_EMOJI", "<a:Britannico:1588704745185607850>").unwrap();
+        let red_emoji =
+            parse_emoji("RED_CHECK_EMOJI", "<a:Extranjero:1588704618605580298>").unwrap();
 
         let description = verification_description(
             &blue_emoji,
@@ -942,7 +967,7 @@ mod tests {
 
         assert_eq!(
             description,
-            "***Si eres* ciudadano *de Britannia, reacciona al* ✅ *para obtener el rol de*\n<@&1434566418677895299>\n\n***Si eres de otra ciudad, reacciona al*** ✔️ ***para obtener el rol de***\n<@&1436854152658554963>"
+            "***Si eres*** **ciudadano** ***de Britannia, reacciona al*** <a:Britannico:1588704745185607850> ***para obtener el rol de***\n<@&1434566418677895299>\n\n***Si eres de otra ciudad, reacciona al*** <a:Extranjero:1588704618605580298> ***para obtener el rol de***\n<@&1436854152658554963>"
         );
     }
 
